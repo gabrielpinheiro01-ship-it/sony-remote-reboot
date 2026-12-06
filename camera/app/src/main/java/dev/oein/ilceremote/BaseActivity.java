@@ -40,6 +40,9 @@ public abstract class BaseActivity extends Activity {
         if (BuildConfig.DEBUG && event.getRepeatCount() == 0) {
             Logger.info("key down scan=" + scanCode + " code=" + keyCode);
         }
+        if (event.getRepeatCount() == 0) {
+            RemoteButtons.logKey(scanCode, "down");
+        }
         pressedKeys.put(scanCode, true);
         if (onCameraKeyDown(scanCode, event.getRepeatCount())) {
             return true;

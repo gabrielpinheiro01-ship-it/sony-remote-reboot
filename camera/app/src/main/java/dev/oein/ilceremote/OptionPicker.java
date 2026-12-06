@@ -109,7 +109,7 @@ class OptionPicker {
 
         root.addView(rule(context), rule(FrameLayout.LayoutParams.FILL_PARENT, 1, Gravity.BOTTOM, 0, 0, 0, FOOTER_H));
         TextView guide = text(context, 16, Color.WHITE);
-        guide.setText("◆선택   ●확인   MENU취소");
+        guide.setText("◆Escolher   ●OK   MENU Cancelar");
         guide.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         guide.setPadding(0, 0, 30, 0);
         root.addView(guide, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.FILL_PARENT, FOOTER_H, Gravity.BOTTOM));

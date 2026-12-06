@@ -30,13 +30,13 @@ public class StationMode implements NetworkMode {
 
     @Override
     public String getName() {
-        return "Station";
+        return "Wi-Fi salvo";
     }
 
     @Override
     public void start(Listener listener) {
         this.listener = listener;
-        listener.onStatus("Connecting to saved Wi-Fi...");
+        listener.onStatus("Conectando ao Wi-Fi salvo...");
         // Sticky-ish: if we are already connected no broadcast may come, so check right away
         context.registerReceiver(networkStateReceiver, new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION));
         WifiInfo info = wifiManager.getConnectionInfo();
@@ -74,10 +74,10 @@ public class StationMode implements NetworkMode {
                 connected();
                 break;
             case DISCONNECTED:
-                listener.onStatus("Disconnected");
+                listener.onStatus("Desconectado");
                 break;
             case FAILED:
-                listener.onStatus("Connection failed");
+                listener.onStatus("Falha na conex\u00e3o");
                 break;
             default:
                 break;

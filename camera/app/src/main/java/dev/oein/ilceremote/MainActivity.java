@@ -123,7 +123,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         @Override
         public void run() {
             Logger.info("HTTP server did not start within " + SERVER_START_TIMEOUT_MS + " ms");
-            serverStatus = "HTTP not responding";
+            serverStatus = "Servidor n\u00e3o responde";
             render();
         }
     };
@@ -233,6 +233,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
             }
         } : null);
         server.setWebAssets(getAssets());
+        server.setWifi(new WifiNetworks(wifiManager));
         if (BuildConfig.DEBUG) {
             server.setScreenCapture(new ApiServer.ScreenCapture() {
                 @Override
@@ -433,7 +434,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
             menu.onDial(direction);
             return true;
         } else {
-            controls.onDial(direction);
+            controls.onDial(scanCode, direction);
             // Show the new value quickly instead of waiting for the next periodic refresh
             handler.removeCallbacks(osdRefresh);
             handler.postDelayed(osdRefresh, 150);
@@ -458,6 +459,11 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         if (onMagnifierKey(scanCode)) {
             return true;
         }
+        String action = ButtonMap.actionFor(scanCode);
+        if (action != null && !"none".equals(action)) {
+            runButtonAction(action);
+            return true;
+        }
         switch (scanCode) {
             case ScalarInput.ISV_KEY_MENU:
             case ScalarInput.ISV_KEY_SK1:
@@ -469,12 +475,6 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                 return true;
             case ScalarInput.ISV_KEY_ENTER:
                 openModePicker();
-                return true;
-            case ScalarInput.ISV_KEY_PLAY:
-                // Photos are browsed on the phone, so Play toggles AF / MF here
-                controls.toggleManualFocus();
-                refreshState();
-                render();
                 return true;
             case ScalarInput.ISV_KEY_STASTOP:
                 try {
@@ -492,6 +492,21 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                 }
                 return false;
         }
+    }
+
+    private final Runnable flashEnd = new Runnable() {
+        @Override
+        public void run() {
+            render();
+        }
+    };
+
+    /** A line on the camera's screen for a moment: what a button just did. */
+    private void showFlash(String text) {
+        RemoteButtons.flash(text);
+        render();
+        handler.removeCallbacks(flashEnd);
+        handler.postDelayed(flashEnd, 2600);
     }
 
     /** While magnified: arrows move the window, Enter centers it, MENU turns it off. */
@@ -525,24 +540,90 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         }
     }
 
+    /** What an assignable button (C1, C2, Fn, AEL, Play) does: chosen in the phone's Ajustes. */
+    private void runButtonAction(String action) {
+        if ("highlight".equals(action)) {
+            showFlash(RemoteButtons.highlightLatest(photos));
+        } else if ("receive".equals(action)) {
+            RemoteButtons.request("receive");
+            showFlash("iPhone: receber fotos liga/desliga");
+        } else if ("profile".equals(action)) {
+            RemoteButtons.request("profile");
+            showFlash("iPhone: troca de perfil");
+        } else if ("drive".equals(action)) {
+            openDrivePicker();
+        } else if ("iso".equals(action)) {
+            openValuePicker("ISO", "iso", "isoValues");
+        } else if ("wb".equals(action)) {
+            openValuePicker("Balan\u00e7o de branco", "whiteBalance", "whiteBalanceValues");
+        } else if ("focus".equals(action)) {
+            openValuePicker("Modo de foco", "focusMode", "focusModeValues");
+        } else if ("afmf".equals(action)) {
+            controls.toggleManualFocus();
+            refreshState();
+            render();
+        } else if ("magnify".equals(action)) {
+            controls.magnifier().cycle();
+            render();
+        }
+    }
+
+    /** A picker over one of the camera's own value lists (ISO, white balance, focus mode). */
+    private void openValuePicker(String title, final String setting, String valuesKey) {
+        JSONArray values = state.optJSONArray(valuesKey);
+        if (values == null || values.length() == 0) {
+            showFlash(title + ": indispon\u00edvel neste modo");
+            return;
+        }
+        List<OptionPicker.Option> options = new ArrayList<OptionPicker.Option>();
+        for (int i = 0; i < values.length(); i++) {
+            String value = String.valueOf(values.opt(i));
+            options.add(new OptionPicker.Option(value, valueLabel(setting, value), null));
+        }
+        picker.open(title, options, String.valueOf(state.opt(setting)), new OptionPicker.Listener() {
+            @Override
+            public void onPicked(OptionPicker.Option option) {
+                Object value = option.key;
+                if ("iso".equals(setting)) {
+                    value = Integer.parseInt(option.key);
+                }
+                applySettings(new JSONObjectBuilder().put(setting, value).build());
+            }
+        });
+    }
+
+    private static String valueLabel(String setting, String value) {
+        if ("iso".equals(setting)) {
+            return "0".equals(value) ? "ISO AUTO" : "ISO " + value;
+        }
+        if ("focusMode".equals(setting)) {
+            if ("manual".equals(value)) return "MF (manual)";
+            if ("auto".equals(value)) return "AF-S (\u00fanico)";
+            if ("continuous".equals(value) || value.startsWith("continuous")) return "AF-C (cont\u00ednuo)";
+            if ("dmf".equals(value)) return "DMF";
+            return value;
+        }
+        return CameraSettings.valueName(value);
+    }
+
     // --- pickers -------------------------------------------------------------------------------
 
     private void openDrivePicker() {
         JSONArray drives = state.optJSONArray("driveModeValues");
         JSONArray timers = state.optJSONArray("selfTimerValues");
         List<OptionPicker.Option> options = new ArrayList<OptionPicker.Option>();
-        addDrive(options, drives, "single", 0, "\ub2e8\uc77c \ucd2c\uc601");
-        addDrive(options, drives, "burst", 0, "\uc5f0\uc18d \ucd2c\uc601");
-        addDrive(options, drives, "speed-prior-burst", 0, "\uc18d\ub3c4 \uc6b0\uc120 \uc5f0\uc18d \ucd2c\uc601");
+        addDrive(options, drives, "single", 0, "Foto \u00fanica");
+        addDrive(options, drives, "burst", 0, "Cont\u00ednuo");
+        addDrive(options, drives, "speed-prior-burst", 0, "Cont\u00ednuo r\u00e1pido");
         if (contains(timers, 10)) {
-            addDrive(options, drives, "single", 10, "\uc140\ud504 \ud0c0\uc774\uba38: 10\ucd08");
+            addDrive(options, drives, "single", 10, "Temporizador: 10 s");
         }
         if (contains(timers, 2)) {
-            addDrive(options, drives, "single", 2, "\uc140\ud504 \ud0c0\uc774\uba38: 2\ucd08");
+            addDrive(options, drives, "single", 2, "Temporizador: 2 s");
         }
         int timer = state.optInt("selfTimer");
         String current = timer > 0 ? "single/" + timer : state.optString("driveMode") + "/0";
-        picker.open("\ub4dc\ub77c\uc774\ube0c \ubaa8\ub4dc", options, current, new OptionPicker.Listener() {
+        picker.open("Modo de disparo", options, current, new OptionPicker.Listener() {
             @Override
             public void onPicked(OptionPicker.Option option) {
                 String[] parts = option.key.split("/");
@@ -572,7 +653,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                     : SonyIcons.forSceneMode(mode);
             options.add(new OptionPicker.Option(mode, CameraSettings.sceneModeName(mode), icon));
         }
-        picker.open("\ucd2c\uc601 \ubaa8\ub4dc", options, state.optString("sceneMode"), new OptionPicker.Listener() {
+        picker.open("Modo de exposi\u00e7\u00e3o", options, state.optString("sceneMode"), new OptionPicker.Listener() {
             @Override
             public void onPicked(OptionPicker.Option option) {
                 applySettings(new JSONObjectBuilder().put("sceneMode", option.key).build());
@@ -654,7 +735,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         items.add(new CameraMenu.Item() {
             @Override
             public String label() {
-                return "Shooting mode";
+                return "Modo de exposi\u00e7\u00e3o";
             }
 
             @Override
@@ -688,17 +769,18 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                 return false;
             }
         });
-        items.add(new ChoiceItem("White balance", "whiteBalance", "whiteBalanceValues"));
-        items.add(new ChoiceItem("Drive mode", "driveMode", "driveModeValues"));
+        items.add(new ChoiceItem("ISO", "iso", "isoValues"));
+        items.add(new ChoiceItem("Balan\u00e7o de branco", "whiteBalance", "whiteBalanceValues"));
+        items.add(new ChoiceItem("Modo de disparo", "driveMode", "driveModeValues"));
         items.add(new CameraMenu.Item() {
             @Override
             public String label() {
-                return "Live view effect";
+                return "Efeito na visualiza\u00e7\u00e3o";
             }
 
             @Override
             public String value() {
-                return liveView.getPreviewEffect() ? "ON" : "OFF";
+                return liveView.getPreviewEffect() ? "SIM" : "N\u00c3O";
             }
 
             @Override
@@ -716,7 +798,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         items.add(new CameraMenu.Item() {
             @Override
             public String label() {
-                return "Zoom speed";
+                return "Velocidade do zoom";
             }
 
             @Override
@@ -738,7 +820,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         items.add(new CameraMenu.Item() {
             @Override
             public String label() {
-                return "Network";
+                return "Rede";
             }
 
             @Override
@@ -757,7 +839,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                 return false;
             }
         });
-        items.add(new ActionItem("Wi-Fi settings...") {
+        items.add(new ActionItem("Ajustes de Wi-Fi...") {
             @Override
             public boolean activate() {
                 Logger.info("Opening Wi-Fi settings");
@@ -766,7 +848,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
                 return true;
             }
         });
-        items.add(new ActionItem("Exit app") {
+        items.add(new ActionItem("Sair do app") {
             @Override
             public boolean activate() {
                 exitApp();
@@ -816,7 +898,7 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
 
         @Override
         public String value() {
-            return state.optString(key);
+            return valueLabel(key, state.optString(key));
         }
 
         @Override
@@ -1062,6 +1144,10 @@ public class MainActivity extends BaseActivity implements NetworkMode.Listener {
         }
         if (serverStatus.length() > 0) {
             text.append("  ").append(serverStatus);
+        }
+        String flash = RemoteButtons.currentFlash();
+        if (flash.length() > 0) {
+            text.append('\n').append(flash);
         }
         return text.toString();
     }

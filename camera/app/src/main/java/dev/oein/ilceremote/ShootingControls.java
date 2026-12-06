@@ -7,9 +7,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Control wheel behaviour while shooting: turning the wheel changes the mode's main exposure
- * value (shutter in S/M, aperture in A); up swaps shutter/aperture in M; right / down make the
- * wheel change ISO / exposure compensation (press again, or wait, to go back).
+ * Dials while shooting (see onDial): front = aperture / shutter, rear = shutter / exposure
+ * compensation, control wheel = ISO; right / down / up on the wheel make it change ISO, exposure
+ * compensation or (in M) aperture for a while (press again, or wait, to go back).
  * Left (drive) and centre (shooting mode) open pickers, handled by the activity. UI thread only.
  */
 class ShootingControls {
@@ -80,9 +80,36 @@ class ShootingControls {
     }
 
     /** Wheel turned one detent; clockwise (+1) = faster / smaller aperture / higher ISO / +EV. */
-    void onDial(int direction) {
+    /**
+     * One detent of one of the three dials, each with a job of its own as on Sony's own screen:
+     * front dial = aperture (M, A) or shutter (S); rear dial = shutter (M) or exposure
+     * compensation (S, A, P); control wheel = ISO, unless an arrow just picked something else for it.
+     */
+    void onDial(int scanCode, int direction) {
+        String mode = state.optString("mode");
+        String setting;
+        if (isFrontDial(scanCode)) {
+            setting = "shutter".equals(mode) ? "shutter"
+                    : "manual".equals(mode) || "aperture".equals(mode) ? "aperture" : null;
+        } else if (isRearDial(scanCode)) {
+            setting = "manual".equals(mode) ? "shutter"
+                    : "shutter".equals(mode) || "aperture".equals(mode) || "program".equals(mode) ? "ev" : null;
+        } else {
+            setting = target == Target.MAIN ? "iso" : activeSetting();
+        }
+        adjust(setting, direction);
+    }
+
+    static boolean isFrontDial(int scanCode) {
+        return scanCode == ScalarInput.ISV_DIAL_1_CLOCKWISE || scanCode == ScalarInput.ISV_DIAL_1_COUNTERCW;
+    }
+
+    static boolean isRearDial(int scanCode) {
+        return scanCode == ScalarInput.ISV_DIAL_2_CLOCKWISE || scanCode == ScalarInput.ISV_DIAL_2_COUNTERCW;
+    }
+
+    private void adjust(String setting, int direction) {
         CameraEx camera = liveView.getCamera();
-        String setting = activeSetting();
         if (camera == null || setting == null) {
             return;
         }

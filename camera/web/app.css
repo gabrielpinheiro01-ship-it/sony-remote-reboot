@@ -67,7 +67,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (orientation: landscape) and (max-height: 500px) { .nav { height: calc(44px + var(--safe-top)); } }
 .nav b { font-size: 17px; font-weight: 600; }
 .nav-right { justify-self: end; }
-.header-button { margin-right: 12px; padding: 5px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); font-size: 15px; font-weight: 600; }
+.header-button:disabled { opacity: 0.35; cursor: default; }
+.header-button { min-height: 32px; margin-right: 12px; padding: 5px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); font-size: 15px; font-weight: 600; }
 
 /* --- 촬영 (app/(tabs)/index.tsx) --- */
 #shoot { display: flex; flex-direction: column; padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); }
@@ -189,7 +190,7 @@ body[data-layout=overlay] #controls, body[data-layout=side] #controls { display:
 .settings { flex: 1; padding: 16px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left)); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .settings > * { flex: none; }
 .settings .section { color: var(--dim); font-size: 13px; font-weight: 600; margin-top: 12px; }
-#host { height: 48px; border-radius: 10px; background: var(--panel); border: 1px solid var(--panel-border); color: var(--text); font: 17px -apple-system, sans-serif; padding: 0 14px; outline: none; }
+#host, #event-name, .field { height: 48px; border-radius: 10px; background: var(--panel); border: 1px solid var(--panel-border); color: var(--text); font: 17px -apple-system, sans-serif; padding: 0 14px; outline: none; }
 .settings .row { display: flex; gap: 10px; }
 .button { height: 44px; border-radius: 10px; background: var(--accent); padding: 0 18px; color: #000; font-weight: 700; font-size: 15px; }
 .button.secondary { background: var(--panel); border: 1px solid var(--panel-border); color: var(--text); font-weight: 500; }
@@ -254,7 +255,7 @@ body.selecting #grid-scroll { padding-bottom: calc(52px + var(--safe-bottom)); }
 .progress-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .progress-fill { height: 100%; background: var(--accent); }
 .toolbar-text { color: var(--dim); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
-.pill-toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; padding: 10px 16px; border-radius: 20px; background: rgba(40, 40, 42, 0.95); font-size: 14px; white-space: nowrap; }
+.pill-toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; padding: 10px 16px; border-radius: 20px; background: rgba(40, 40, 42, 0.95); font-size: 14px; width: max-content; max-width: calc(100vw - 32px); text-align: center; z-index: 4; }
 body.selecting .pill-toast { bottom: calc(52px + var(--safe-bottom) + 12px); }
 
 /* --- 사진 보기 (app/photo/[id].tsx): a stack screen over the tabs --- */
@@ -374,7 +375,7 @@ body.wide .screen, html.standalone body.wide .screen { left: calc(var(--rail-w) 
 html.standalone body.wide .screen { height: 100lvh; }
 body.wide #tabs, html.standalone body.wide #tabs { top: 0; bottom: 0; right: auto; width: calc(var(--rail-w) + var(--safe-left)); height: auto; flex-direction: column; gap: 2px;
   padding: calc(var(--safe-top) + 12px) 10px calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 10px); border-top: 0; border-right: var(--hair) solid var(--panel-border); }
-body.wide #tabs::before { content: "ILCE Remote"; padding: 6px 12px 14px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+body.wide #tabs::before { content: "Hub Real"; padding: 6px 12px 14px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
 body.wide #tabs button { flex: none; height: 44px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 10px; }
 body.wide #tabs button .ion { font-size: 22px; }
 body.wide #tabs button span { font-size: 15px; font-weight: 600; }
@@ -459,3 +460,133 @@ body.wide.sheet-open #sheet, html.standalone body.wide.sheet-open #sheet { opaci
   .wheel-list { cursor: grab; }
   .wheel-list:active { cursor: grabbing; }
 }
+
+/* No iPhone */
+#tabs button { position: relative; }
+.tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #000; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.inbox-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px calc(14px + var(--safe-right)) 4px calc(14px + var(--safe-left)); }
+.inbox-switch { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.inbox-switch { min-height: 44px; cursor: pointer; }
+/* An iOS switch, not a bare checkbox: the one control this screen is about */
+.inbox-switch input { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0; border-radius: 16px;
+  background: rgba(120, 120, 128, 0.32); transition: background-color .2s; cursor: pointer; }
+.inbox-switch input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+.inbox-switch input:checked { background: var(--accent); }
+.inbox-switch input:checked::before { transform: translateX(20px); }
+.inbox-switch input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.inbox-status { flex: none; white-space: pre-line; color: var(--dim); font-size: 13px; line-height: 18px; padding: 0 calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left)); font-variant-numeric: tabular-nums; }
+#inbox-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#inbox-grid { display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+#inbox-grid .cell.done { opacity: 0.45; }
+/* Receiving: a skeleton at once, the camera's small JPEG over it when it lands, the original's
+   progress along the bottom edge */
+#inbox-grid .cell.pending { overflow: hidden; cursor: default; }
+#inbox-grid .cell.pending::before { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%); transform: translateX(-100%); animation: shimmer 1.4s ease-in-out infinite; }
+#inbox-grid .cell.pending.has-preview::before { animation: none; transform: none; background: rgba(0, 0, 0, 0.32); }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.cell-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.18); }
+.cell-progress-fill { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+#inbox-grid .cell.waiting .cell-progress { opacity: 0.5; }
+#inbox-grid .cell.pending .inbox-name { bottom: 8px; }
+#inbox-grid .cell:not(.pending) { transition: opacity .3s; }
+#inbox-grid .cell.done::after { content: "\f21d"; font-family: Ionicons; position: absolute; right: 5px; bottom: 5px; color: var(--accent); font-size: 18px; }
+.inbox-name { position: absolute; left: 4px; bottom: 4px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); font-size: 11px; font-weight: 600; }
+.inbox-empty { padding: 24px; }
+#inbox-viewer { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; }
+#inbox-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+#inbox-viewer-header { position: absolute; left: 0; right: 0; top: 0; padding: var(--safe-top) var(--safe-right) 0 var(--safe-left); height: calc(44px + var(--safe-top)); display: flex; align-items: center; gap: 6px; background: rgba(0, 0, 0, 0.55); }
+#inbox-viewer-header b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#inbox-viewer-bottom { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left)); }
+#inbox-viewer-bottom .row { display: flex; gap: 8px; }
+.button.danger { color: var(--danger); }
+.inbox-top .header-button, #inbox .nav .header-button { white-space: nowrap; margin-right: 0; }
+
+/* Reduced motion: things still change, just without travelling */
+@media (prefers-reduced-motion: reduce) {
+  #viewer, #sheet, .inbox-switch input::before, .cell-progress-fill, #rec .rec-mark { transition: none; }
+  #inbox-grid .cell.pending::before { animation: none; transform: none; background: rgba(255, 255, 255, 0.04); }
+  body.wide #sheet, html.standalone body.wide #sheet { transition: opacity .2s; }
+}
+
+/* Ajustes: profile switch and the camera's saved Wi-Fi networks */
+.settings-segmented { align-self: stretch; padding: 3px; border-radius: 10px; }
+.settings-segmented button { flex: 1; height: 34px; font-size: 15px; }
+.wifi-list { gap: 0; padding: 0 14px; }
+.wifi-row { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: var(--hair) solid var(--panel-border); }
+.wifi-row:first-child { border-top: 0; }
+.wifi-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wifi-name b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wifi-name small { color: var(--dim); font-size: 12px; }
+.wifi-name small.preferred { color: var(--accent); }
+.wifi-row .header-button { margin-right: 0; font-size: 14px; }
+.wifi-row .forget { color: var(--danger); background: none; padding: 5px 4px; font-weight: 500; }
+.wifi-list > .help { padding: 14px 0; }
+.button-row { cursor: pointer; }
+.button-key { min-width: 44px; font-size: 15px; }
+.button-action { flex: 1; min-width: 0; text-align: right; text-align-last: right; appearance: none; -webkit-appearance: none; background: none; border: 0; color: var(--accent, #0a84ff); font: inherit; font-size: 15px; padding: 12px 0; text-overflow: ellipsis; }
+.button-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+
+/* Dial: the profile's four settings large on the first row, the rest smaller under them */
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor { padding: 8px 4px 9px; }
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor b { margin-top: 1px; font-size: 15px; }
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor small { font-size: 10px; }
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor .ticks { display: none; }
+#dial:not(.strip) .chip b.long { font-size: 17px; letter-spacing: -0.2px; }
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor b.long { font-size: 13px; }
+#dial:not(.strip) .chip b.longer { font-size: 14px; }
+body:not([data-layout=stage]) #dial:not(.strip) .chip.minor b.longer { font-size: 11px; }
+
+/* Highlights (C1 on the camera, or the ★ button) */
+#inbox-grid .cell.starred .inbox-name::before { content: "★ "; color: var(--accent); }
+.star-button.on { color: var(--accent); border-color: var(--accent); }
+#inbox-viewer-bottom .row { flex-wrap: wrap; justify-content: center; }
+
+/* No iPhone: choosing photos for the site */
+.nav-left { justify-self: start; }
+body.inbox-choosing #tabs { display: none; }
+body.inbox-choosing #inbox { bottom: 0; }
+body.inbox-choosing #inbox-scroll { padding-bottom: calc(52px + var(--safe-bottom)); }
+#inbox-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(52px + var(--safe-bottom)); padding: 0 8px var(--safe-bottom); display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  background: var(--panel); border-top: var(--hair) solid var(--panel-border); }
+#inbox-bar[hidden] { display: none; }
+#inbox-bar-send { color: var(--accent); font-weight: 600; }
+#inbox-bar-send:disabled, #inbox-bar-stars:disabled { color: var(--dim); }
+#inbox-bar-count { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+#inbox-grid .cell.chosen { opacity: 1; box-shadow: inset 0 0 0 3px var(--accent); }
+#inbox-grid .cell.chosen::before { content: "\2713"; position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000; font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; }
+#inbox-grid .cell.sent::after { content: "no site"; font-family: inherit; position: absolute; right: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: var(--accent); color: #000; font-size: 10px; font-weight: 700; line-height: 16px; }
+#plat-event { appearance: none; -webkit-appearance: none; }
+html.standalone body.inbox-choosing #inbox { height: 100lvh; }
+
+/* Moldura de enquadramento no ao vivo */
+#guide { position: absolute; inset: 0; pointer-events: none; }
+#guide-rect { position: absolute; outline: 1.5px solid rgba(255, 255, 255, 0.85); outline-offset: -1px; }
+#guide.dim #guide-rect { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55); }
+#guide-label { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#guide .guide-grid { display: none; position: absolute; inset: 0;
+  background:
+    linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255,255,255,0.45) calc(33.333% - 0.5px), rgba(255,255,255,0.45) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.667% - 0.5px), rgba(255,255,255,0.45) calc(66.667% - 0.5px), rgba(255,255,255,0.45) calc(66.667% + 0.5px), transparent calc(66.667% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255,255,255,0.45) calc(33.333% - 0.5px), rgba(255,255,255,0.45) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.667% - 0.5px), rgba(255,255,255,0.45) calc(66.667% - 0.5px), rgba(255,255,255,0.45) calc(66.667% + 0.5px), transparent calc(66.667% + 0.5px)); }
+#guide.grid .guide-grid { display: block; }
+#guide-button { position: absolute; right: 10px; top: 10px; display: flex; align-items: center; justify-content: center; z-index: 3; }
+#guide-button ~ #rotate { top: 52px; }
+body[data-layout=overlay] #guide-button { top: 58px; }
+body[data-layout=overlay] #guide-button ~ #rotate { top: 100px; }
+.guide-icon { width: 12px; height: 16px; border: 1.5px solid currentColor; border-radius: 2px; }
+#guide-button.on { background: var(--accent); color: #000; }
+#guide-menu { position: fixed; z-index: 60; overflow-y: auto; box-shadow: 0 6px 8px rgba(0, 0, 0, 0.35); min-width: 220px; padding: 6px; border-radius: 12px; background: rgba(28, 28, 30, 0.96); display: flex; flex-direction: column; }
+#guide-menu[hidden] { display: none; }
+.guide-option { display: block; width: 100%; text-align: left; padding: 10px 10px 10px 30px; border-radius: 8px; font-size: 14px; color: var(--text); position: relative; min-height: 40px; }
+.guide-option.selected::before { content: "\2713"; position: absolute; left: 10px; color: var(--accent); font-weight: 700; }
+.guide-option:active { background: rgba(255, 255, 255, 0.08); }
+.guide-sep { height: 1px; margin: 4px 6px; background: rgba(255, 255, 255, 0.12); }
+
+/* No iPhone: which camera's photos, the destination in the bar, photos sent to another event */
+.inbox-camera { flex: none; margin: 0 calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left)); width: auto; appearance: none; -webkit-appearance: none; }
+.inbox-camera[hidden] { display: none; }
+#inbox-bar-count { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 18px; }
+#inbox-bar-count .bar-count-main { font-size: 15px; font-weight: 600; }
+#inbox-bar-count .bar-count-dest { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--dim); }
+#inbox-grid .cell.sent-other::after { content: "outro evento"; font-family: inherit; position: absolute; right: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; }

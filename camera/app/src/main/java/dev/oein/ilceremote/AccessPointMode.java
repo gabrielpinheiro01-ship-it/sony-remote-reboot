@@ -36,11 +36,11 @@ public class AccessPointMode implements NetworkMode {
                 DirectConfiguration config = intent.getParcelableExtra(DirectManager.EXTRA_DIRECT_CONFIG);
                 listener.onReady(IP_ADDRESS, "SSID: " + config.getSsid() + "\nPassword: " + config.getPreSharedKey());
             } else if (DirectManager.GROUP_CREATE_FAILURE_ACTION.equals(action)) {
-                listener.onStatus("Failed to start access point");
+                listener.onStatus("Falha ao criar a rede");
             } else if (DirectManager.STA_CONNECTED_ACTION.equals(action)) {
-                listener.onStatus("Client connected: " + intent.getStringExtra(DirectManager.EXTRA_STA_ADDR));
+                listener.onStatus("Conectado: " + intent.getStringExtra(DirectManager.EXTRA_STA_ADDR));
             } else if (DirectManager.STA_DISCONNECTED_ACTION.equals(action)) {
-                listener.onStatus("Client disconnected: " + intent.getStringExtra(DirectManager.EXTRA_STA_ADDR));
+                listener.onStatus("Desconectado: " + intent.getStringExtra(DirectManager.EXTRA_STA_ADDR));
             }
         }
     };
@@ -53,13 +53,13 @@ public class AccessPointMode implements NetworkMode {
 
     @Override
     public String getName() {
-        return "Access Point";
+        return "Rede da c\u00e2mera";
     }
 
     @Override
     public void start(Listener listener) {
         this.listener = listener;
-        listener.onStatus("Starting access point...");
+        listener.onStatus("Criando a rede...");
         IntentFilter filter = new IntentFilter();
         filter.addAction(DirectManager.DIRECT_STATE_CHANGED_ACTION);
         filter.addAction(DirectManager.GROUP_CREATE_SUCCESS_ACTION);
@@ -88,7 +88,7 @@ public class AccessPointMode implements NetworkMode {
         // SSID/password stay the same and the phone can remember the network.
         List<DirectConfiguration> configs = directManager.getConfigurations();
         if (configs == null || configs.isEmpty()) {
-            listener.onStatus("No saved AP config; creating a new one");
+            listener.onStatus("Criando nova configura\u00e7\u00e3o de rede");
             directManager.startGo(DirectManager.PERSISTENT_GO);
         } else {
             directManager.startGo(configs.get(configs.size() - 1).getNetworkId());

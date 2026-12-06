@@ -19,6 +19,8 @@ public class ApiServer extends NanoHTTPD {
     private final LiveView liveView;
     private final PhotoLibrary photos;
     private final CameraControl camera;
+    /** The current event, for photo download names (date_name_0001.jpg). */
+    private final EventNaming events;
     /** Debug: renders the camera's screen as PNG, given a live view JPEG (or null) for the background. */
     public interface ScreenCapture {
         byte[] capture(byte[] liveViewJpeg) throws Exception;
@@ -39,6 +41,7 @@ public class ApiServer extends NanoHTTPD {
         super(PORT);
         this.liveView = liveView;
         this.photos = photos;
+        this.events = new EventNaming(photos);
         this.camera = camera;
         this.debugExit = debugExit;
     }
@@ -51,10 +54,11 @@ public class ApiServer extends NanoHTTPD {
                 return json(info());
             }
             if ("/api/camera".equals(uri)) {
+                // cameraId in every state poll: the phone notices at once that 192.168.122.1 is now another body
                 if (session.getMethod() == Method.POST) {
-                    return json(camera.apply(new JSONObject(body(session))));
+                    return json(camera.apply(new JSONObject(body(session))).put("cameraId", currentCameraId()));
                 }
-                return json(camera.state());
+                return json(camera.state().put("cameraId", currentCameraId()));
             }
             if ("/api/camera/shutter".equals(uri) && session.getMethod() == Method.POST) {
                 return json(camera.shoot());
@@ -90,7 +94,56 @@ public class ApiServer extends NanoHTTPD {
                 java.util.Map<String, String> params = session.getParms();
                 int offset = Math.max(0, intParam(params, "offset", 0));
                 int limit = Math.max(1, Math.min(500, intParam(params, "limit", 100)));
-                return json(photos.list(offset, limit));
+                return json(photos.list(offset, limit).put("cameraId", currentCameraId()));
+            }
+            if ("/api/event".equals(uri)) {
+                if (session.getMethod() == Method.POST) {
+                    return json(events.start(new JSONObject(body(session)).optString("name", "")));
+                }
+                return json(events.state());
+            }
+            if ("/api/buttons".equals(uri)) {
+                if (session.getMethod() == Method.POST) {
+                    JSONObject request = new JSONObject(body(session));
+                    return json(ButtonMap.set(request.getString("key"), request.getString("action")));
+                }
+                return json(ButtonMap.state());
+            }
+            if ("/api/keys".equals(uri)) {
+                return json(RemoteButtons.keyLog());
+            }
+            if ("/api/remote".equals(uri)) {
+                if (session.getMethod() == Method.POST) {
+                    JSONObject request = new JSONObject(body(session));
+                    // The phone says which camera it means: a ★ meant for another body is refused (400)
+                    String expected = request.optString("cameraId", "");
+                    if (expected.length() > 0 && !expected.equals(currentCameraId())) {
+                        throw new IllegalArgumentException("outra câmera");
+                    }
+                    if ("highlight".equals(request.optString("action"))) {
+                        RemoteButtons.toggleHighlight(request.getString("key"));
+                    }
+                }
+                // cameraId: the phone applies ★ and button presses only to the camera that sent them
+                return json(RemoteButtons.state().put("cameraId", currentCameraId()));
+            }
+            if ("/api/wifi".equals(uri) && wifi != null) {
+                if (session.getMethod() == Method.POST) {
+                    JSONObject request = new JSONObject(body(session));
+                    String action = request.optString("action");
+                    String ssid = request.optString("ssid");
+                    if ("add".equals(action)) {
+                        return json(wifi.add(ssid, request.optString("password")));
+                    }
+                    if ("prefer".equals(action)) {
+                        return json(wifi.prefer(ssid));
+                    }
+                    if ("forget".equals(action)) {
+                        return json(wifi.forget(ssid));
+                    }
+                    throw new IllegalArgumentException("Ação desconhecida: " + action);
+                }
+                return json(wifi.state());
             }
             if ("/api/photos/delete".equals(uri) && session.getMethod() == Method.POST) {
                 return json(deletePhotos(new JSONObject(body(session)).getJSONArray("ids")));
@@ -137,6 +190,12 @@ public class ApiServer extends NanoHTTPD {
 
     public void setWebAssets(android.content.res.AssetManager assets) {
         webAssets = assets;
+    }
+
+    private volatile WifiNetworks wifi;
+
+    void setWifi(WifiNetworks wifi) {
+        this.wifi = wifi;
     }
 
     /** Files only change with the app, so its version is their ETag. */
@@ -314,7 +373,14 @@ public class ApiServer extends NanoHTTPD {
             response = newFixedLengthResponse(Response.Status.OK,
                     "raw".equals(kind) ? "image/x-sony-arw" : "image/jpeg",
                     new java.io.FileInputStream(file), file.length());
-            response.addHeader("Content-Disposition", "inline; filename=\"" + file.getName() + "\"");
+            response.addHeader("Content-Disposition", "inline; filename=\"" + events.downloadName(file) + "\"");
+            // The name changes with the event, so the original isn't cached under the old one
+            response.addHeader("Cache-Control", "no-cache");
+            response.addHeader("Access-Control-Allow-Origin", "*");
+            // Which body sent this original: the phone files it only under that camera
+            response.addHeader("X-Camera-Id", currentCameraId());
+            response.addHeader("Access-Control-Expose-Headers", "Content-Disposition, X-Camera-Id");
+            return response;
         } else {
             byte[] jpeg = "thumb".equals(kind) ? photos.thumbnail(id)
                     : "micro".equals(kind) ? photos.micro(id)
@@ -473,7 +539,82 @@ public class ApiServer extends NanoHTTPD {
         json.put("firmware", device.getFirmwareVersion());
         json.put("pmcaApi", device.getApiVersion());
         json.put("android", device.getAndroidVersion());
+        String serial = serialNumber(device);
+        if (serial != null) {
+            json.put("serial", serial);
+        }
+        // Every A7II in access point mode is 192.168.122.1: the phone keeps each camera's photos
+        // and marks apart by this id
+        json.put("cameraId", currentCameraId());
+        Integer offset = timeZoneOffsetMinutes();
+        if (offset != null) {
+            // Photo dates are the camera's wall clock as epoch ms; this makes them real instants
+            json.put("tzOffsetMin", offset.intValue());
+        }
         return json;
+    }
+
+    /** The body's serial number (model.serial.code), or null if this firmware doesn't say. */
+    private static String serialNumber(DeviceInfo device) {
+        try {
+            String serial = device.getSerialNumber();
+            if (serial == null) {
+                return null;
+            }
+            serial = serial.trim();
+            // "0000000", "unknown" and the like don't tell cameras apart
+            if (serial.length() < 4 || serial.replace(serial.substring(0, 1), "").length() == 0
+                    || "unknown".equalsIgnoreCase(serial)) {
+                return null;
+            }
+            return serial;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static final java.io.File CAMERA_ID = new java.io.File(SettingsFile.MENU.getParentFile(), "CAMID.TXT");
+    private static String randomId;
+    private static volatile String currentId;
+
+    /** This camera's id for the phone (worked out once: the body doesn't change while the app runs). */
+    static String currentCameraId() {
+        String id = currentId;
+        if (id == null) {
+            id = cameraId(serialNumber(DeviceInfo.getInstance()));
+            currentId = id;
+        }
+        return id;
+    }
+
+    /** "sn<serial>", or a random id kept on the card when the serial can't be read. */
+    private static synchronized String cameraId(String serial) {
+        if (serial != null) {
+            String clean = serial.replaceAll("[^A-Za-z0-9]", "");
+            if (clean.length() > 0) {
+                return "sn" + clean;
+            }
+        }
+        if (randomId == null) {
+            String saved = SettingsFile.read(CAMERA_ID);
+            saved = saved == null ? "" : saved.trim();
+            if (!saved.matches("id[0-9a-f]{12}")) {
+                saved = "id" + Long.toHexString(new java.security.SecureRandom().nextLong() | (1L << 60)).substring(4);
+                SettingsFile.write(CAMERA_ID, saved);
+            }
+            randomId = saved;
+        }
+        return randomId;
+    }
+
+    /** The camera's time zone (with summer time) in minutes east of UTC, or null if unknown. */
+    private static Integer timeZoneOffsetMinutes() {
+        try {
+            java.util.Calendar now = com.github.ma1co.openmemories.framework.DateTime.getInstance().getCurrentTime();
+            return Integer.valueOf((now.get(java.util.Calendar.ZONE_OFFSET) + now.get(java.util.Calendar.DST_OFFSET)) / 60000);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     private static Response json(JSONObject json) {

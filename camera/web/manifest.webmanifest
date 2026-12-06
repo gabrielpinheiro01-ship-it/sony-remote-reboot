@@ -1,6 +1,6 @@
 {
-  "name": "ILCE Remote",
-  "short_name": "ILCE Remote",
+  "name": "Hub Real",
+  "short_name": "Hub Real",
   "description": "α5000 원격 촬영과 사진 보기",
   "start_url": "/",
   "scope": "/",

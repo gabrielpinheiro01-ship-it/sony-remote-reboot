@@ -255,22 +255,41 @@ final class CameraSettings {
     }
 
     /** Display name of a scene mode, as the camera's own (Korean) menus call it. */
+    /** Portuguese names for the white balance and drive values shown in the camera's menu. */
+    static String valueName(String value) {
+        String[][] names = {
+                { "auto", "Autom\u00e1tico" }, { "daylight", "Luz do dia" }, { "shade", "Sombra" },
+                { "cloudy-daylight", "Nublado" }, { "incandescent", "Incandescente" },
+                { "fluorescent-coolwhite", "Fluor. branco quente" }, { "fluorescent-daywhite", "Fluor. branco frio" },
+                { "fluorescent-daylight", "Fluor. luz do dia" }, { "warm-fluorescent", "Fluor. morno" },
+                { "flash", "Flash" }, { "custom", "Personalizado" }, { "color-temp", "Temp. de cor" },
+                { "underwater-auto", "Subaqu\u00e1tico" }, { "single", "Foto \u00fanica" }, { "burst", "Cont\u00ednuo" },
+                { "speed-prior-burst", "Cont\u00ednuo r\u00e1pido" }, { "bracket", "Bracketing" },
+        };
+        for (String[] name : names) {
+            if (name[0].equals(value)) {
+                return name[1];
+            }
+        }
+        return value;
+    }
+
     static String sceneModeName(String sceneMode) {
         String[][] names = {
-                { "auto", "\uc778\ud154\ub9ac\uc804\ud2b8 \uc790\ub3d9" },
-                { "program-auto", "\ud504\ub85c\uadf8\ub7a8 \uc790\ub3d9" },
-                { "aperture-priority", "\uc870\ub9ac\uac1c \uc6b0\uc120" },
-                { "shutter-speed", "\uc154\ud130 \uc6b0\uc120" },
-                { "manual-exposure", "\uc218\ub3d9 \ub178\ucd9c" },
-                { "portrait", "\uc778\ubb3c" },
-                { "sports", "\uc2a4\ud3ec\uce20 \ub3d9\uc791" },
-                { "macro", "\ub9e4\ud06c\ub85c" },
-                { "landscape", "\ud48d\uacbd" },
-                { "sunset", "\uc77c\ubab0" },
-                { "night", "\uc57c\uacbd" },
-                { "night-portrait", "\uc57c\uacbd \uc778\ubb3c" },
-                { "hand-held-twilight", "\uc190\uc5d0 \ub4e4\uace0 \uc57c\uacbd" },
-                { "anti-motion-blur", "\uc6c0\uc9c1\uc784 \ud750\ub9bc \ubc29\uc9c0" },
+                { "auto", "Auto inteligente" },
+                { "program-auto", "Programa autom\u00e1tico" },
+                { "aperture-priority", "Prioridade de abertura" },
+                { "shutter-speed", "Prioridade de velocidade" },
+                { "manual-exposure", "Exposi\u00e7\u00e3o manual" },
+                { "portrait", "Retrato" },
+                { "sports", "Esportes" },
+                { "macro", "Macro" },
+                { "landscape", "Paisagem" },
+                { "sunset", "P\u00f4r do sol" },
+                { "night", "Cena noturna" },
+                { "night-portrait", "Retrato noturno" },
+                { "hand-held-twilight", "Crep\u00fasculo sem trip\u00e9" },
+                { "anti-motion-blur", "Anti-desfoque" },
         };
         for (String[] name : names) {
             if (name[0].equals(sceneMode)) {

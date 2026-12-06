@@ -113,9 +113,9 @@ class ShootingOsd {
         manualFocus.setVisibility(View.GONE);
         focusBar = new ZoomBar(context);
         TextView near = text(14, true);
-        near.setText("NEAR");
+        near.setText("PERTO");
         TextView far = text(14, true);
-        far.setText("FAR");
+        far.setText("LONGE");
         manualFocus.addView(near);
         manualFocus.addView(focusBar, new LinearLayout.LayoutParams(dp(180), dp(14)));
         manualFocus.addView(far);
@@ -236,7 +236,7 @@ class ShootingOsd {
         renderRemaining();
         rec.setVisibility(status == MovieRecorder.IDLE ? View.GONE : View.VISIBLE);
         if (status == MovieRecorder.RECORDING) {
-            rec.setText("REC " + formatTime(seconds));
+            rec.setText("GRAV " + formatTime(seconds));
         } else {
             rec.setText(status == MovieRecorder.STARTING ? "REC ..." : "STBY ...");
         }
