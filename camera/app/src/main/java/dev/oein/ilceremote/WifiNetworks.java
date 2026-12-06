@@ -1,5 +1,6 @@
 package dev.oein.ilceremote;
 
+import android.annotation.SuppressLint;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -17,6 +18,9 @@ import java.util.List;
  * the camera joins it whenever it is in range and falls back to the others when it isn't. The
  * camera's own wpa_supplicant does the choosing; nothing here scans.
  */
+// getConfiguredNetworks() needs ACCESS_FINE_LOCATION only from Android 10 (API 29); on the
+// camera's Android 2.3/4.1 ACCESS_WIFI_STATE, which the manifest declares, is enough.
+@SuppressLint("MissingPermission")
 final class WifiNetworks {
     private final WifiManager wifi;
 
@@ -66,6 +70,17 @@ final class WifiNetworks {
         }
         if (password == null || password.length() < 8 || password.length() > 63) {
             throw new IllegalArgumentException("A senha do Wi-Fi tem de 8 a 63 caracteres");
+        }
+        // Both go quoted into wpa_supplicant's config: a line break or control character there
+        // could add settings of its own. WPA passphrases are printable ASCII; SSIDs are <= 32 bytes.
+        if (hasControlChar(ssid) || utf8Length(ssid) > 32) {
+            throw new IllegalArgumentException("Nome da rede inválido (até 32 bytes, sem caracteres de controle)");
+        }
+        for (int i = 0; i < password.length(); i++) {
+            char ch = password.charAt(i);
+            if (ch < 0x20 || ch > 0x7e) {
+                throw new IllegalArgumentException("A senha do Wi-Fi só aceita letras, números e símbolos comuns (ASCII)");
+            }
         }
         WifiConfiguration existing = find(ssid);
         WifiConfiguration c = existing != null ? existing : new WifiConfiguration();
@@ -154,6 +169,24 @@ final class WifiNetworks {
             }
         }
         return n;
+    }
+
+    private static boolean hasControlChar(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch < 0x20 || ch == 0x7f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int utf8Length(String s) {
+        try {
+            return s.getBytes("UTF-8").length;
+        } catch (java.io.UnsupportedEncodingException e) {
+            return s.length();
+        }
     }
 
     private static String quote(String s) {

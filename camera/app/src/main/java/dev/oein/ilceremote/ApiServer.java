@@ -50,6 +50,13 @@ public class ApiServer extends NanoHTTPD {
     public Response serve(IHTTPSession session) {
         try {
             String uri = session.getUri();
+            if (isCrossSiteWrite(session)) {
+                // Any web page the phone opens could POST here (CORS does not stop a "simple" POST):
+                // shoot, delete or save a Wi-Fi network. Only the camera's own page may change things.
+                Logger.info("Rejected cross-site " + session.getMethod() + " " + uri
+                        + " from " + session.getHeaders().get("origin"));
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, MIME_PLAINTEXT, "outra origem");
+            }
             if ("/api/info".equals(uri)) {
                 return json(info());
             }
@@ -615,6 +622,24 @@ public class ApiServer extends NanoHTTPD {
         } catch (Throwable e) {
             return null;
         }
+    }
+
+    /**
+     * A write (anything but GET/HEAD/OPTIONS) whose Origin is not this server. Browsers always send
+     * Origin on a cross-site POST; the camera's own web app sends its own origin, and native clients
+     * (the phone app, curl) send none, so both keep working.
+     */
+    private static boolean isCrossSiteWrite(IHTTPSession session) {
+        Method m = session.getMethod();
+        if (m == Method.GET || m == Method.HEAD || m == Method.OPTIONS) {
+            return false;
+        }
+        String origin = session.getHeaders().get("origin");
+        if (origin == null || origin.length() == 0) {
+            return false;
+        }
+        String host = session.getHeaders().get("host");
+        return host == null || !origin.equalsIgnoreCase("http://" + host);
     }
 
     private static Response json(JSONObject json) {
