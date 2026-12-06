@@ -32,6 +32,15 @@ opções de gravação ou atualização de firmware do `pmca-console`. Instalar 
 
 ## Notas técnicas
 
+- **Instalação recusada com `Communication error 100`.** Acontece no "Installing 0%" quando o APK foi assinado
+  com outra chave que a versão já instalada (por exemplo, compilada em outro computador: cada máquina tem sua
+  chave de debug). O Android não atualiza um app cuja assinatura mudou. Apague o app na câmera (Menu ›
+  Aplicativo › Gerenciamento de aplicativos › Excluir) e instale de novo. Nada se perde: as configurações do app
+  ficam no cartão, em `ILCEREMO/`, e as fotos em `DCIM/`. Visto na α7 II em 06/12/2026.
+- **Fuso com 1 hora a mais (`tzOffsetMin` -120 em Brasília).** O app soma o horário de verão que está configurado
+  na câmera. O Brasil não tem mais horário de verão desde 2019: desligue em Configuração de data/hora ›
+  Horário de verão e confira a hora. O correto em Brasília é `-180`.
+
 - **Permissão de localização no Wi-Fi.** O lint do Android acusa `MissingPermission` em
   `WifiManager.getConfiguredNetworks()`, pedindo `ACCESS_FINE_LOCATION`. Essa exigência só existe a partir do
   Android 10 (API 29). A câmera roda um Android antigo (o app compila com API mínima 10), em que basta
