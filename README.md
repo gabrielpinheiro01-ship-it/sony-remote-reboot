@@ -1,3 +1,62 @@
+# sony-remote-reboot (fork em português, para a Sony α7 II)
+
+Este fork adapta o **ILCE Remote**, do [Oein](https://github.com/Oein/sony-remote-reboot), para a Sony α7 II
+(ILCE-7M2, firmware 4.01) e para enviar fotos a uma plataforma de eventos:
+[gabrielpinheiro01-ship-it/plataforma-fotos](https://github.com/gabrielpinheiro01-ship-it/plataforma-fotos).
+A documentação original do Oein, em coreano, segue logo abaixo desta seção.
+
+Versão atual do app da câmera: **79 / 0.24.3-pt13**.
+
+## O que este fork acrescenta (pt11 a pt13)
+
+- Interface em português.
+- Identificação da câmera: número de série (ou um id salvo no cartão em `ILCEREMO/CAMID.TXT`) em `/api/info`
+  (`serial`, `cameraId`) e em `/api/camera`, `/api/photos` e `/api/remote`; cabeçalho `X-Camera-Id` no original.
+  No iPhone, as fotos ficam separadas por câmera.
+- Fuso horário: `tzOffsetMin` em `/api/info` e `takenAt` enviado em ISO 8601 com fuso.
+- Envio à plataforma de eventos (sempre o JPEG original, em qualidade total), com prefixo do fotógrafo no nome
+  e o evento de destino na barra do Selecionar.
+- Redes Wi-Fi salvas (`/api/wifi`), mapa de botões e controle remoto (C1/C2).
+- A câmera recusa escrita (POST) vinda de outra origem: uma página qualquer aberta no celular não consegue
+  disparar, apagar fotos nem salvar uma rede Wi-Fi na câmera.
+
+## Instalação na câmera
+
+O app é instalado por cima, por USB, com o `pmca-console` do [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)
+(`pmca-console install -f <apk>`). Ele roda como app OpenMemories e **não altera o firmware**. Nunca use as
+opções de gravação ou atualização de firmware do `pmca-console`. Instalar app não oficial na câmera é por sua conta.
+
+## Notas técnicas
+
+- **Permissão de localização no Wi-Fi.** O lint do Android acusa `MissingPermission` em
+  `WifiManager.getConfiguredNetworks()`, pedindo `ACCESS_FINE_LOCATION`. Essa exigência só existe a partir do
+  Android 10 (API 29). A câmera roda um Android antigo (o app compila com API mínima 10), em que basta
+  `ACCESS_WIFI_STATE`, já declarada no manifesto. Por isso `WifiNetworks.java` suprime esse aviso com
+  `@SuppressLint("MissingPermission")`, seguindo o padrão do código original (`@SuppressLint` com o motivo ao lado).
+- **Verificador de API (`tools/check-api-level.py`).** No Windows, o `dexdump.exe` não consegue abrir o APK direto
+  e devolvia uma saída vazia; o script dizia "0 referências acima da API 10" sem ter conferido nada. Agora ele
+  extrai os `.dex` do APK antes e falha se o dexdump não devolver nada. O resumo mostra quantas referências
+  ao framework foram conferidas (na 0.24.3-pt13: 4.273 no debug, 4.085 no release, nenhuma acima da API 10).
+- **Compilar no Windows.** JDK 17, Android SDK com `build-tools;35.0.0` e `platforms;android-35`, Node e Python.
+  Crie `camera/local.properties` com `sdk.dir=` apontando para o SDK. Se o Gradle falhar com
+  `Unable to establish loopback connection`, aponte a pasta temporária do Java para um caminho curto:
+  `$env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\gtmp -Djava.io.tmpdir=C:\gtmp"`.
+
+## Créditos e licença
+
+- **Oein**, autor do ILCE Remote, que é a base de todo este código.
+- **ma1co**, autor do [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE), do
+  [OpenMemories-Framework](https://github.com/ma1co/OpenMemories-Framework) e do
+  [PMCADemo](https://github.com/ma1co/PMCADemo), todos sob licença MIT.
+
+**Aviso sobre a licença:** o repositório original do Oein não tem licença declarada. Sem licença, os direitos
+continuam com o autor. Pedimos a ele uma licença MIT em
+[Oein/sony-remote-reboot#1](https://github.com/Oein/sony-remote-reboot/issues/1), ainda em aberto. O arquivo
+`viewer/LICENSE` é a licença MIT do modelo de projeto da Expo, não uma licença do Oein para este repositório.
+As mudanças deste fork seguem os mesmos termos que o Oein vier a definir.
+
+---
+
 # sony-remote-reboot
 
 Sony α5000 (ILCE-5000)을 폰·태블릿·PC에서 원격으로 조작하는 앱. 카메라 안에서 도는 앱이 라이브뷰와 촬영
