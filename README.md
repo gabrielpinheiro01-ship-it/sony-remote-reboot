@@ -18,7 +18,11 @@ Versão atual do app da câmera: **79 / 0.24.3-pt13**.
   e o evento de destino na barra do Selecionar.
 - Redes Wi-Fi salvas (`/api/wifi`), mapa de botões e controle remoto (C1/C2).
 - A câmera recusa escrita (POST) vinda de outra origem: uma página qualquer aberta no celular não consegue
-  disparar, apagar fotos nem salvar uma rede Wi-Fi na câmera.
+  disparar, apagar fotos nem salvar uma rede Wi-Fi na câmera. Pedidos com Origin também precisam chegar pelo IP
+  da câmera, não por nome (defesa contra DNS rebinding). Efeito colateral: o `viewer/` rodando como página web
+  (`expo start --web`) não consegue mais alterar nada na câmera; o app nativo e a página da câmera seguem normais.
+- Para uso em evento, instale o APK **release**: os endpoints `/api/debug/*` só existem no debug e mudam o estado
+  da câmera por GET.
 
 ## Instalação na câmera
 

@@ -639,7 +639,11 @@ public class ApiServer extends NanoHTTPD {
             return false;
         }
         String host = session.getHeaders().get("host");
-        return host == null || !origin.equalsIgnoreCase("http://" + host);
+        // The camera is always reached by IP (192.168.122.1 in AP mode, the router's lease in station
+        // mode). A host name here means DNS rebinding: an attacker's domain pointed at the camera,
+        // where Origin and Host would match.
+        return host == null || !host.matches("\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?")
+                || !origin.equalsIgnoreCase("http://" + host);
     }
 
     private static Response json(JSONObject json) {

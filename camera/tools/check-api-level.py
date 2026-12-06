@@ -24,8 +24,14 @@ sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or de
 apk = sys.argv[1]
 min_api = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 
-build_tools = sorted(os.listdir(os.path.join(sdk, 'build-tools')))[-1]
-platform = sorted(os.listdir(os.path.join(sdk, 'platforms')), key=lambda p: int(p.split('-')[-1]))[-1]
+def version_key(name):
+    return [int(x) for x in re.findall(r'\d+', name)]
+
+# Numeric order (so 36.0.0 > 9.0.0), and only plain "android-NN" platforms ("android-36.1" or
+# code-named previews would otherwise break int())
+build_tools = sorted(os.listdir(os.path.join(sdk, 'build-tools')), key=version_key)[-1]
+platform = sorted((p for p in os.listdir(os.path.join(sdk, 'platforms')) if re.match(r'android-\d+$', p)),
+                  key=version_key)[-1]
 dexdump = os.path.join(sdk, 'build-tools', build_tools, 'dexdump' + ('.exe' if os.name == 'nt' else ''))
 api_xml = os.path.join(sdk, 'platforms', platform, 'data', 'api-versions.xml')
 
