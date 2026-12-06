@@ -85,7 +85,11 @@ android.applicationVariants.configureEach { variant ->
     def checkTask = tasks.register("check${variant.name.capitalize()}ApiLevel", Exec) {
         dependsOn variant.assembleProvider
         def apk = variant.outputs.first().outputFile
-        commandLine 'python3', "${rootDir}/tools/check-api-level.py", apk, android.defaultConfig.minSdk
+        // On Windows "python3" is usually the Microsoft Store stub, which cannot see the SDK folder
+        def python = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
+        // Same SDK Gradle uses (local.properties sdk.dir), so ANDROID_HOME need not be set
+        environment 'ANDROID_HOME', android.sdkDirectory.absolutePath
+        commandLine python, "${rootDir}/tools/check-api-level.py", apk, android.defaultConfig.minSdk
     }
     variant.assembleProvider.configure { finalizedBy checkTask }
 }
